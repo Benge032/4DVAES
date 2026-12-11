@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Points</title>
+<style>
+:root{--bg:#111318;--panel:#20242d;--border:#343945;--muted:#858b98;--green:#75df98;--red:#ed7777}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:#f5f5f5;font-family:Arial,sans-serif;padding:22px 16px;display:flex;justify-content:center}
+.app{width:100%;max-width:440px;margin:auto}
+.label{color:var(--muted);font-size:11px;font-weight:bold;letter-spacing:1.8px}
+h1{font-size:25px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:13px;line-height:1.5;margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:17px;padding:18px;margin:14px 0}
+input{width:100%;padding:14px;border-radius:11px;border:1px solid var(--border);background:#171a21;color:white;font-size:16px;outline:none;margin:8px 0 12px}
+button{border:1px solid var(--border);border-radius:12px;background:#292e39;color:white;padding:14px;font-weight:bold;font-size:14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.primary{background:#283a30;border-color:#58bd7b;color:var(--green);width:100%}
+.secondary{width:100%;margin-top:9px}
+.row{display:flex;gap:9px}
+.row>*{flex:1;min-width:0}
+.hidden{display:none!important}
+.clock{font-size:clamp(54px,14vw,76px);font-weight:800;letter-spacing:-4px;font-variant-numeric:tabular-nums;text-align:center;margin:12px 0 3px}
+.date{text-align:center;color:var(--muted);font-size:13px;margin-bottom:23px}
+.task-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.task{padding:17px 3px;font-size:21px}
+.task span{display:block;font-size:10px;margin-top:7px;color:#a1a7b2}
+.task.available{background:#283a30;border-color:#58bd7b;color:var(--green)}
+.scorebox{text-align:center}
+.score{font-size:62px;font-weight:800;letter-spacing:-3px;margin:4px 0}
+.progress-item,.rank-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#292e39;padding:13px;border-radius:11px;margin-top:8px;font-size:13px}
+.status{font-weight:bold;color:var(--muted)}
+.status.available,.status.collected{color:var(--green)}
+.status.missed{color:var(--red)}
+.rank-left{display:flex;align-items:center;gap:10px;min-width:0}
+.rank-num{width:24px;color:var(--muted);font-weight:bold}
+.rank-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:bold}
+.rank-points{font-size:16px;font-weight:bold;font-variant-numeric:tabular-nums;white-space:nowrap}
+.small{font-size:11px;color:var(--muted);line-height:1.5}
+.notice{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+.error{color:#ff9292;font-size:12px;line-height:1.5;margin-top:10px}
+.success{color:var(--green);font-size:12px;margin-top:10px}
+.linkbox{overflow-wrap:anywhere;background:#171a21;border:1px solid var(--border);padding:11px;border-radius:10px;font-size:12px;color:#c6cad2;margin:10px 0}
+.section-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.me{border:1px solid #58bd7b}
+
+/* Reward celebration effects */
+.reward-flash{position:fixed;inset:0;z-index:50;pointer-events:none;opacity:0}
+.reward-flash.police{animation:policeScreen .95s ease-out}
+.reward-flash.leaves{background:radial-gradient(circle at 50% 55%,rgba(54,255,105,.22),transparent 58%);animation:greenScreen .8s ease-out}
+.reward-flash.leaves-420{background:radial-gradient(circle at 50% 55%,rgba(40,255,75,.38),transparent 65%);animation:greenScreenStrong 1.25s ease-out}
+@keyframes policeScreen{
+  0%{opacity:0}
+  12%{opacity:1;background:radial-gradient(ellipse at 12% 55%,rgba(255,30,45,.55),transparent 48%)}
+  28%{opacity:.8;background:radial-gradient(ellipse at 88% 48%,rgba(40,95,255,.58),transparent 48%)}
+  45%{opacity:.9;background:radial-gradient(ellipse at 50% 15%,rgba(255,255,255,.48),transparent 55%)}
+  62%{opacity:.75;background:radial-gradient(ellipse at 15% 55%,rgba(255,30,45,.5),transparent 48%)}
+  80%{opacity:.7;background:radial-gradient(ellipse at 88% 48%,rgba(40,95,255,.5),transparent 48%)}
+  100%{opacity:0}
+}
+@keyframes greenScreen{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+@keyframes greenScreenStrong{0%{opacity:0}18%{opacity:1}38%{opacity:.35}55%{opacity:1}100%{opacity:0}}
+.reward-burst{position:fixed;z-index:60;pointer-events:none;left:0;top:0;width:0;height:0}
+.reward-leaf{position:absolute;width:28px;height:36px;left:0;top:0;transform-origin:50% 80%;filter:drop-shadow(0 0 5px rgba(64,255,104,.85));animation:leafFly var(--dur,1.2s) cubic-bezier(.12,.68,.28,1) forwards}
+.reward-leaf svg{width:100%;height:100%;overflow:visible}
+.reward-leaf path{fill:#39d95b;stroke:#b2ff9b;stroke-width:1.2;stroke-linejoin:round}
+.reward-leaf .stem{fill:none;stroke:#d0ffb7;stroke-width:1.5;stroke-linecap:round}
+@keyframes leafFly{
+  0%{opacity:0;transform:translate(-50%,-50%) rotate(0deg) scale(.25)}
+  12%{opacity:1}
+  75%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(var(--scale))}
+}
+.task.reward-success{animation:rewardButton .65s ease-out}
+.task.reward-success.police-button{box-shadow:0 0 0 2px rgba(255,255,255,.7),0 0 20px rgba(50,110,255,.85),0 0 30px rgba(255,40,55,.65)}
+.task.reward-success.green-button{box-shadow:0 0 0 2px rgba(175,255,165,.75),0 0 24px rgba(40,255,90,.8)}
+@keyframes rewardButton{0%{transform:scale(1)}30%{transform:scale(1.13)}65%{transform:scale(.97)}100%{transform:scale(1)}}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="label">DAILY POINTS</div>
+  <h1>Takmiči se sa društvom</h1>
+  <p class="sub">Sakupljaj dnevne poene i prati svoju poziciju na privatnoj rang-listi.</p>
+
+  <section id="setup" class="panel">
+    <div class="label">PRIDRUŽI SE ILI NAPRAVI GRUPU</div>
+    <p class="small">Unesi ime koje će se prikazivati na rang-listi.</p>
+    <input id="nameInput" maxlength="20" placeholder="Tvoje ime" autocomplete="nickname">
+    <button id="createBtn" class="primary">＋ Napravi privatnu grupu</button>
+    <div style="height:12px"></div>
+    <div class="label">IMAŠ POZIVNI KOD?</div>
+    <input id="codeInput" maxlength="12" placeholder="Unesi kod grupe" autocapitalize="characters">
+    <button id="joinBtn" class="secondary">Pridruži se grupi</button>
+    <div id="setupError" class="error"></div>
+    <p class="notice">Za rad zajedničke rang-liste potrebna je internet konekcija i podešena Firebase baza. Uputstvo za povezivanje nalazi se u fajlu ispod ovog interfejsa.</p>
+  </section>
+
+  <section id="main" class="hidden">
+    <div class="panel">
+      <div class="section-title"><div class="label">TRENUTNO VREME</div><div class="label" id="groupLabel"></div></div>
+      <div class="clock" id="clock">00:00:00</div>
+      <div class="date" id="date"></div>
+      <div class="task-grid">
+        <button class="task" id="btn1312">1312<span>+1 POEN</span></button>
+        <button class="task" id="btn1620">1620<span>+1 POEN</span></button>
+        <button class="task" id="btn420">420<span>+2 POENA</span></button>
+      </div>
+      <div id="message" class="notice">Čekaj sledeću priliku za poene.</div>
+    </div>
+
+    <div class="panel scorebox">
+      <div class="label">TVOJI UKUPNI POENI</div>
+      <div class="score" id="myScore">0</div>
+      <div class="small" id="myRank">Učitavanje pozicije...</div>
+    </div>
+
+    <div class="panel">
+      <div class="section-title"><div class="label">🏆 PRIVATNA RANG-LISTA</div><div class="small" id="memberCount"></div></div>
+      <div id="leaderboard"><div class="small">Učitavanje rang-liste...</div></div>
+      <button id="shareBtn" class="primary" style="margin-top:14px">Podeli pozivni link</button>
+      <div class="linkbox" id="inviteLink"></div>
+      <div class="row">
+        <button id="copyBtn" class="secondary">Kopiraj link</button>
+        <button id="leaveBtn" class="secondary">Izađi iz grupe</button>
+      </div>
+      <div class="notice">Poeni se sinhronizuju preko interneta. Rang-lista je dostupna članovima koji imaju pozivni kod ili link.</div>
+    </div>
+  </section>
+  <div id="configWarning" class="error hidden"></div>
+</div>
+
+<!-- Firebase compat SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// 1) Napravi Firebase projekat, uključi Authentication > Anonymous i Cloud Firestore.
+// 2) Kopiraj Firebase Web App config ispod. Nemoj menjati ostatak koda.
+const firebaseConfig = {
+  apiKey: "AIzaSyAZLAEGP3rf5cuD_vApuHiBWa-cnmIMG5U",
+  authDomain: "dvaes-bb990.firebaseapp.com",
+  projectId: "dvaes-bb990",
+  storageBucket: "dvaes-bb990.firebasestorage.app",
+  messagingSenderId: "999264078283",
+  appId: "1:999264078283:web:84b8a9ed5e7dce8fcd0e4e",
+  measurementId: "G-6KWWYJV1B1"
+};
+
+const $ = id => document.getElementById(id);
+const tasks = [
+  {id:"1312",hour:13,minute:12,points:1},
+  {id:"1620",hour:16,minute:20,points:1},
+  {id:"420",hour:4,minute:20,points:2}
+];
+let auth, db, currentUser=null, currentGroup=null, currentName="", unsubscribeMembers=null, unsubscribeClaims=null;
+let members=[], claimedToday=[];
+const configured = firebaseConfig.apiKey !== "PASTE_YOUR_API_KEY" && firebaseConfig.projectId !== "PASTE_YOUR_PROJECT_ID";
+
+function todayKey(){
+  const d=new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+}
+function makeCode(){return Math.random().toString(36).slice(2,8).toUpperCase();}
+function cleanName(v){return v.trim().replace(/\s+/g," ").slice(0,20);}
+function setError(msg){$("setupError").textContent=msg;}
+function getInviteUrl(){const u=new URL(location.href);u.searchParams.set("group",currentGroup);return u.toString();}
+function showApp(){
+  $("setup").classList.add("hidden");$("main").classList.remove("hidden");
+  $("groupLabel").textContent="GRUPA "+currentGroup;
+  $("inviteLink").textContent=getInviteUrl();
+}
+async function ensureAuth(){
+  if(!configured) throw new Error("Prvo unesi Firebase konfiguraciju u fajlu. Uputstvo se nalazi na kraju HTML fajla.");
+  if(!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();db=firebase.firestore();
+  if(!auth.currentUser) await auth.signInAnonymously();
+  currentUser=auth.currentUser;
+}
+async function createGroup(){
+  const name=cleanName($("nameInput").value);
+  if(!name){setError("Unesi ime pre kreiranja grupe.");return;}
+  try{
+    setError("");await ensureAuth();
+    let code=makeCode();
+    while((await db.collection("groups").doc(code).get()).exists) code=makeCode();
+    await db.collection("groups").doc(code).set({createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await joinGroup(code,name);
+  }catch(e){setError(e.message);}
+}
+async function joinGroup(code,name){
+  const groupRef=db.collection("groups").doc(code);
+  const groupSnap=await groupRef.get();
+  if(!groupSnap.exists) throw new Error("Grupa nije pronađena. Proveri pozivni kod.");
+  const memberRef=groupRef.collection("members").doc(currentUser.uid);
+  const existingMember=await memberRef.get();
+  if(!existingMember.exists){
+    await memberRef.set({
+      name,points:0,joinedAt:firebase.firestore.FieldValue.serverTimestamp()
+    });
+  } else {
+    // Preserve existing score when the same player opens the invite link again.
+    currentName=existingMember.data().name || name;
+  }
+  currentGroup=code;currentName=currentName || name;
+  localStorage.setItem("dp_group",code);localStorage.setItem("dp_name",name);
+  const u=new URL(location.href);u.searchParams.set("group",code);history.replaceState({}, "",u);
+  enterGroup();
+}
+async function enterGroup(){
+  showApp();
+  if(unsubscribeMembers) unsubscribeMembers();
+  if(unsubscribeClaims) unsubscribeClaims();
+  const membersRef=db.collection("groups").doc(currentGroup).collection("members");
+  unsubscribeMembers=membersRef.onSnapshot(snap=>{
+    members=snap.docs.map(d=>({uid:d.id,...d.data()}));
+    renderLeaderboard();
+  },e=>$("message").textContent="Greška pri učitavanju članova: "+e.message);
+  const claimsRef=db.collection("groups").doc(currentGroup).collection("claims")
+    .where("uid","==",currentUser.uid).where("date","==",todayKey());
+  unsubscribeClaims=claimsRef.onSnapshot(snap=>{
+    claimedToday=snap.docs.map(d=>d.data().taskId);
+    updateTasks();
+  });
+  $("inviteLink").textContent=getInviteUrl();
+}
+function renderLeaderboard(){
+  members.sort((a,b)=>(Number(b.points)||0)-(Number(a.points)||0)||String(a.name).localeCompare(String(b.name)));
+  $("memberCount").textContent=members.length+" članova";
+  $("leaderboard").innerHTML="";
+  members.forEach((m,i)=>{
+    const row=document.createElement("div");
+    row.className="rank-item"+(m.uid===currentUser.uid?" me":"");
+    const left=document.createElement("div");left.className="rank-left";
+    const num=document.createElement("span");num.className="rank-num";num.textContent=["🥇","🥈","🥉"][i]||String(i+1)+".";
+    const name=document.createElement("span");name.className="rank-name";name.textContent=m.name+(m.uid===currentUser.uid?" (ti)":"");
+    const pts=document.createElement("span");pts.className="rank-points";pts.textContent=(Number(m.points)||0)+" pts";
+    left.append(num,name);row.append(left,pts);$("leaderboard").append(row);
+  });
+  const mine=members.find(m=>m.uid===currentUser.uid);
+  $("myScore").textContent=mine?Number(mine.points)||0:0;
+  const rank=members.findIndex(m=>m.uid===currentUser.uid)+1;
+  $("myRank").textContent=rank?`Tvoja pozicija: ${rank}. od ${members.length}`:"Nisi na rang-listi";
+}
+function updateTasks(){
+  const now=new Date(),pad=n=>String(n).padStart(2,"0");
+  $("clock").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  $("date").textContent=now.toLocaleDateString("sr-RS",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  tasks.forEach(t=>{
+    const done=claimedToday.includes(t.id);
+    const active=now.getHours()===t.hour&&now.getMinutes()===t.minute;
+    const missed=now.getHours()*60+now.getMinutes()>t.hour*60+t.minute;
+    const b=$("btn"+t.id);b.disabled=done||!active;b.classList.toggle("available",active&&!done);
+    b.innerHTML=`${t.id}<span>${done?"✓ OSVOJENO":active?"KLIKNI · +"+t.points:"+"+t.points+" POENA"}</span>`;
+  });
+  $("message").textContent=claimedToday.length===3?"Sve dnevne nagrade su osvojene!":"Čekaj sledeću priliku za poene.";
+}
+
+function showClaimAnimation(taskId){
+  const button=$("btn"+taskId);
+  if(!button)return;
+  const rect=button.getBoundingClientRect();
+  const centerX=rect.left+rect.width/2;
+  const centerY=rect.top+rect.height/2;
+  const isPolice=taskId==="1312";
+  const isBig=taskId==="420";
+
+  const flash=document.createElement("div");
+  flash.className="reward-flash "+(isPolice?"police":isBig?"leaves-420":"leaves");
+  document.body.appendChild(flash);
+  setTimeout(()=>flash.remove(),1400);
+
+  button.classList.remove("reward-success","police-button","green-button");
+  void button.offsetWidth;
+  button.classList.add("reward-success",isPolice?"police-button":"green-button");
+  setTimeout(()=>button.classList.remove("reward-success","police-button","green-button"),850);
+
+  if(isPolice)return;
+
+  const burst=document.createElement("div");
+  burst.className="reward-burst";
+  burst.style.left=centerX+"px";
+  burst.style.top=centerY+"px";
+  document.body.appendChild(burst);
+
+  // Seven-point serrated cannabis-leaf silhouette, drawn as a small inline vector.
+  const leafSvg=`<svg viewBox="0 0 64 78" aria-hidden="true">
+    <path d="M32 73 L29 48
+      L17 59 L19 47 L7 49 L14 39 L2 33 L17 31 L11 18 L25 27
+      L24 8 L32 24 L40 8 L39 27 L53 18 L47 31 L62 33 L50 39
+      L57 49 L45 47 L47 59 L35 48 Z"/>
+    <path class="stem" d="M32 74 L32 26 M32 48 L17 34 M32 44 L47 34 M32 57 L21 48 M32 57 L43 48"/>
+  </svg>`;
+
+  const count=isBig?22:9;
+  for(let i=0;i<count;i++){
+    const leaf=document.createElement("span");
+    leaf.className="reward-leaf";
+    const angle=(Math.PI*2*i/count)+(Math.random()-.5)*.35;
+    const distance=(isBig?95:65)+Math.random()*(isBig?125:80);
+    leaf.style.setProperty("--dx",Math.cos(angle)*distance+"px");
+    leaf.style.setProperty("--dy",Math.sin(angle)*distance-35+"px");
+    leaf.style.setProperty("--rot",(Math.random()*650-325)+"deg");
+    leaf.style.setProperty("--scale",(0.55+Math.random()*(isBig?.8:.55)).toFixed(2));
+    leaf.style.setProperty("--dur",(isBig?1.05:0.9)+Math.random()*.65+"s");
+    leaf.innerHTML=leafSvg;
+    burst.appendChild(leaf);
+  }
+  setTimeout(()=>burst.remove(),1900);
+}
+
+async function claim(task){
+  const now=new Date();
+  if(now.getHours()!==task.hour||now.getMinutes()!==task.minute||claimedToday.includes(task.id))return;
+  const claimId=`${todayKey()}_${task.id}`;
+  const groupRef=db.collection("groups").doc(currentGroup);
+  const memberRef=groupRef.collection("members").doc(currentUser.uid);
+  const claimRef=groupRef.collection("claims").doc(claimId+"_"+currentUser.uid);
+  try{
+    await db.runTransaction(async tx=>{
+      const c=await tx.get(claimRef);if(c.exists)throw new Error("Ova nagrada je već preuzeta.");
+      const m=await tx.get(memberRef);if(!m.exists)throw new Error("Nisi član ove grupe.");
+      tx.set(claimRef,{uid:currentUser.uid,date:todayKey(),taskId:task.id,points:task.points,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+      tx.update(memberRef,{points:(Number(m.data().points)||0)+task.points,lastClaimId:claimRef.id});
+    });
+    $("message").textContent="+"+task.points+" poena je dodato!";
+    showClaimAnimation(task.id);
+  }catch(e){$("message").textContent=e.message;}
+}
+$("createBtn").addEventListener("click",createGroup);
+$("joinBtn").addEventListener("click",async()=>{
+  const name=cleanName($("nameInput").value),code=$("codeInput").value.trim().toUpperCase();
+  if(!name){setError("Unesi ime pre pridruživanja.");return;}
+  if(!code){setError("Unesi pozivni kod.");return;}
+  try{setError("");await ensureAuth();await joinGroup(code,name);}catch(e){setError(e.message);}
+});
+tasks.forEach(t=>$("btn"+t.id).addEventListener("click",()=>claim(t)));
+$("shareBtn").addEventListener("click",async()=>{
+  const url=getInviteUrl();
+  if(navigator.share){try{await navigator.share({title:"Daily Points",text:"Pridruži se mojoj privatnoj Daily Points grupi!",url});}catch(e){}}
+  else{try{await navigator.clipboard.writeText(url);$("message").textContent="Pozivni link je kopiran.";}catch(e){$("message").textContent="Kopiraj link ispod rang-liste.";}}
+});
+$("copyBtn").addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(getInviteUrl());$("message").textContent="Pozivni link je kopiran!";}
+  catch(e){$("message").textContent="Označi i kopiraj link iz polja iznad.";}
+});
+$("leaveBtn").addEventListener("click",()=>{
+  if(!confirm("Izaći iz ove grupe na ovom uređaju?"))return;
+  if(unsubscribeMembers)unsubscribeMembers();if(unsubscribeClaims)unsubscribeClaims();
+  localStorage.removeItem("dp_group");localStorage.removeItem("dp_name");
+  const u=new URL(location.href);u.searchParams.delete("group");history.replaceState({}, "",u);
+  $("main").classList.add("hidden");$("setup").classList.remove("hidden");
+});
+setInterval(()=>{if(currentGroup)updateTasks();},250);
+(async function init(){
+  if(!configured){$("configWarning").classList.remove("hidden");$("configWarning").textContent="Aplikacija je pripremljena, ali još nije povezana sa online bazom. Unesi Firebase podatke u kodu i objavi fajl na HTTPS hostingu da bi deljenje i sinhronizacija radili." ;return;}
+  try{
+    await ensureAuth();
+    const params=new URLSearchParams(location.search);
+    const code=(params.get("group")||localStorage.getItem("dp_group")||"").toUpperCase();
+    if(params.get("group")) $("codeInput").value=params.get("group").toUpperCase();
+    const savedName=localStorage.getItem("dp_name")||"";
+    if(savedName)$("nameInput").value=savedName;
+    if(code&&savedName){await joinGroup(code,savedName);}
+  }catch(e){setError(e.message);}
+})();
+</script>
+
+<!-- FIREBASE FIRESTORE SECURITY RULES (copy into Firestore > Rules):
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function memberPath(groupId, uid) {
+      return /databases/$(database)/documents/groups/$(groupId)/members/$(uid);
+    }
+    function claimPath(groupId, claimId) {
+      return /databases/$(database)/documents/groups/$(groupId)/claims/$(claimId);
+    }
+
+    match /groups/{groupId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['createdAt']);
+      allow update, delete: if false;
+
+      match /members/{uid} {
+        allow read: if signedIn() && (
+          request.auth.uid == uid ||
+          exists(memberPath(groupId, request.auth.uid))
+        );
+        allow create: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name','points','joinedAt'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 20
+          && request.resource.data.points == 0;
+        allow update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['points','lastClaimId'])
+          && request.resource.data.points is int
+          && request.resource.data.lastClaimId is string
+          && existsAfter(claimPath(groupId, request.resource.data.lastClaimId))
+          && getAfter(claimPath(groupId, request.resource.data.lastClaimId)).data.uid == uid
+          && request.resource.data.points == resource.data.points
+             + getAfter(claimPath(groupId, request.resource.data.lastClaimId)).data.points;
+        allow delete: if false;
+      }
+
+      match /claims/{claimId} {
+        allow read: if signedIn() && exists(memberPath(groupId, request.auth.uid));
+        allow create: if signedIn()
+          && exists(memberPath(groupId, request.auth.uid))
+          && request.resource.data.keys().hasOnly(['uid','date','taskId','points','createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.date is string
+          && request.resource.data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+          && request.resource.data.taskId in ['1312','1620','420']
+          && request.resource.data.points == (
+            request.resource.data.taskId == '420' ? 2 : 1
+          )
+          && claimId == request.resource.data.date + '_' + request.resource.data.taskId + '_' + request.auth.uid
+          && getAfter(memberPath(groupId, request.auth.uid)).data.points
+             == get(memberPath(groupId, request.auth.uid)).data.points + request.resource.data.points
+          && getAfter(memberPath(groupId, request.auth.uid)).data.lastClaimId == claimId;
+        allow update, delete: if false;
+      }
+    }
+  }
+}
+-->
+
+</body>
+</html>
